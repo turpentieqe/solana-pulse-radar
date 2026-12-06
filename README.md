@@ -26,7 +26,9 @@ Open `http://127.0.0.1:8765` in your browser.
 
 ## Screenshots
 
-![Solana Pulse Dashboard](docs/dashboard_overview.png)
+![Solana Pulse Dashboard Overview](docs/dashboard_overview.png)
+
+![Solana Pulse Live Pools & Ecosystem Tables](docs/dashboard_tables.png)
 
 ## Data Attribution
 
