@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solana Pulse — Narrative Rotation & Pool Survival Radar</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel2: #161f33;
+      --border: #23304c;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.45;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 22px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600; background: #164e63; color: #a5f3fc;
+    }
+    .grid-kpi {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+    .row-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-bottom: 22px; }
+    @media (max-width: 960px) { .row-2 { grid-template-columns: 1fr; } }
+    h2 { margin: 0 0 12px; font-size: 1.08rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .pill {
+      padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; display: inline-block;
+    }
+    .pill-healthy { background: rgba(52,211,153,0.16); color: var(--green); }
+    .pill-mod { background: rgba(251,191,36,0.16); color: var(--amber); }
+    .pill-high { background: rgba(248,113,113,0.16); color: var(--red); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type=text] {
+      flex: 1; min-width: 240px; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+      font-family: ui-monospace, monospace; font-size: 0.86rem;
+    }
+    button {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0e7490; color: #fff; font-weight: 600; cursor: pointer;
+    }
+    button.sec { background: var(--panel2); color: var(--text); }
+    button:hover { opacity: 0.92; }
+    pre {
+      background: #0a0f1c; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 0.83rem; color: #cbd5e1; white-space: pre-wrap;
+    }
+    footer {
+      margin-top: 28px; color: var(--muted); font-size: 0.82rem;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Solana Pulse — Narrative Rotation & Pool Survival Radar</h1>
+      <div class="sub">Real-time Solana ecosystem momentum, DEX pool liquidity risk scoring, and on-chain wallet inspection</div>
+    </div>
+    <div class="controls">
+      <span id="apiMode" class="badge">Loading...</span>
+      <button class="sec" onclick="loadPulse()">Refresh Data</button>
+    </div>
+  </header>
+
+  <section class="grid-kpi">
+    <div class="card"><div class="kpi-label">SOL Spot Price</div><div id="kSol" class="kpi-val">—</div></div>
+    <div class="card"><div class="kpi-label">Top-25 Solana MCap</div><div id="kMcap" class="kpi-val">—</div></div>
+    <div class="card"><div class="kpi-label">Top-25 24h Volume</div><div id="kVol" class="kpi-val">—</div></div>
+    <div class="card"><div class="kpi-label">New Pool Survival</div><div id="kSurv" class="kpi-val">—</div></div>
+  </section>
+
+  <section class="row-2">
+    <div class="card">
+      <h2>Solana On-Chain Wallet Inspector (Mainnet RPC)</h2>
+      <div class="controls" style="margin-bottom: 12px;">
+        <input id="walletInput" type="text" placeholder="Enter Solana address (e.g. 9scMz3twtTpu4qoAkG4yhummiR8knmZoDCUNwdg76cxk)" />
+        <button onclick="checkWallet()">Inspect</button>
+        <button class="sec" onclick="connectPhantom()">Connect Phantom</button>
+      </div>
+      <div id="walletOut" class="sub">Connect Phantom or paste any Solana Mainnet address to fetch live SOL &amp; SPL balances.</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h2 style="margin:0;">Auto-Generated Daily Recap</h2>
+        <button class="sec" onclick="copyRecap()">Copy Markdown</button>
+      </div>
+      <pre id="recapBox">Loading recap...</pre>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom: 22px;">
+    <h2>New Solana DEX Pools — Liquidity &amp; Survival Risk Scorer</h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>Pool</th><th>Price USD</th><th>Liquidity</th><th>FDV / Liq</th><th>24h Vol</th><th>24h Buys/Sells</th><th>Age</th><th>Risk</th></tr>
+        </thead>
+        <tbody id="poolsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Top-25 Solana Ecosystem — Volume Turnover &amp; 24h Momentum</h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>Token</th><th>Price</th><th>Market Cap</th><th>24h Volume</th><th>Turnover (Vol/MCap)</th><th>24h Change</th></tr>
+        </thead>
+        <tbody id="tokensBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div>Powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> &amp; GeckoTerminal Solana Onchain API + Solana Mainnet RPC</div>
+    <div id="updatedAt">—</div>
+  </footer>
+</div>
+
+<script>
+let currentRecap = "";
+
+function fmtUsd(n) {
+  if (n === null || n === undefined) return "—";
+  if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+  return "$" + Number(n).toFixed(n < 1 ? 6 : 2);
+}
+
+async function loadPulse() {
+  const res = await fetch("/api/pulse");
+  const d = await res.json();
+  if (d.error) {
+    document.getElementById("recapBox").textContent = "Error: " + d.error;
+    return;
+  }
+  document.getElementById("apiMode").textContent = "CoinGecko: " + d.api_mode;
+  document.getElementById("updatedAt").textContent = "Updated: " + d.updated_at;
+  document.getElementById("kSol").textContent = "$" + Number(d.summary.sol_price_usd).toFixed(2);
+  document.getElementById("kMcap").textContent = fmtUsd(d.summary.top25_mcap_usd);
+  document.getElementById("kVol").textContent = fmtUsd(d.summary.top25_volume_24h_usd);
+  document.getElementById("kSurv").innerHTML =
+    `<span class="pos">${d.summary.healthy_new_pools} Healthy</span> / <span class="neg">${d.summary.high_risk_new_pools} High</span>`;
+
+  currentRecap = d.recap_markdown;
+  document.getElementById("recapBox").textContent = currentRecap;
+
+  const pBody = document.getElementById("poolsBody");
+  pBody.innerHTML = d.new_pools.map(p => {
+    const cls = p.risk_tier === "HEALTHY" ? "pill-healthy" : (p.risk_tier === "MODERATE" ? "pill-mod" : "pill-high");
+    const flags = p.risk_flags.length ? `<div class="sub" style="font-size:0.74rem;">${p.risk_flags.join(" · ")}</div>` : "";
+    return `<tr>
+      <td><strong>${p.name}</strong>${flags}</td>
+      <td>${fmtUsd(p.price_usd)}</td>
+      <td>${fmtUsd(p.reserve_usd)}</td>
+      <td>${p.fdv_liq_ratio}x</td>
+      <td>${fmtUsd(p.volume_24h)}</td>
+      <td>${p.buys_24h} / ${p.sells_24h} (${p.buy_ratio}%)</td>
+      <td>${p.age_hours !== null ? p.age_hours + "h" : "—"}</td>
+      <td><span class="pill ${cls}">${p.risk_tier} (${p.risk_score})</span></td>
+    </tr>`;
+  }).join("");
+
+  const tBody = document.getElementById("tokensBody");
+  tBody.innerHTML = d.tokens.map(t => {
+    const cls = t.change_24h >= 0 ? "pos" : "neg";
+    return `<tr>
+      <td><strong>${t.symbol}</strong> <span class="sub">${t.name}</span></td>
+      <td>${fmtUsd(t.price_usd)}</td>
+      <td>${fmtUsd(t.market_cap)}</td>
+      <td>${fmtUsd(t.volume_24h)}</td>
+      <td>${t.turnover_pct}%</td>
+      <td class="${cls}">${t.change_24h >= 0 ? "+" : ""}${t.change_24h}%</td>
+    </tr>`;
+  }).join("");
+}
+
+async function checkWallet() {
+  const addr = document.getElementById("walletInput").value.trim();
+  if (!addr) return;
+  const out = document.getElementById("walletOut");
+  out.textContent = "Querying Solana Mainnet RPC...";
+  const res = await fetch("/api/wallet?address=" + encodeURIComponent(addr));
+  const d = await res.json();
+  if (d.error) { out.textContent = "Error: " + d.error; return; }
+  const usd = d.sol_usd !== null ? ` (~$${d.sol_usd})` : "";
+  const spl = d.spl_tokens.length
+    ? d.spl_tokens.map(t => `${t.symbol}: ${t.amount}`).join(" | ")
+    : "No active SPL balances";
+  out.innerHTML = `<strong>${d.address}</strong><br>SOL Balance: <span class="pos">${d.sol_balance} SOL${usd}</span><br>SPL Tokens (${d.spl_count}): ${spl}`;
+}
+
+async function connectPhantom() {
+  if (!window.solana || !window.solana.isPhantom) {
+    document.getElementById("walletOut").textContent = "Phantom extension not detected in this browser. Paste your Solana address manually above.";
+    return;
+  }
+  const resp = await window.solana.connect();
+  document.getElementById("walletInput").value = resp.publicKey.toString();
+  await checkWallet();
+}
+
+function copyRecap() {
+  if (!currentRecap) return;
+  navigator.clipboard.writeText(currentRecap);
+}
+
+loadPulse();
+</script>
+</body>
+</html>

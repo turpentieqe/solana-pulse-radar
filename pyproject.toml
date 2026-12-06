@@ -1,0 +1,6 @@
+[project]
+name = "solana-pulse-radar"
+version = "0.1.0"
+description = "Solana Narrative Rotation, Pool Survival Scorer & Wallet Inspector powered by CoinGecko API and Solana Mainnet RPC"
+requires-python = ">=3.12"
+dependencies = []
